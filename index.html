@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>TRPG Character Editor</title>
+  <style>:root { color-scheme: dark; font: 16px/1.55 system-ui, "Yu Gothic UI", Meiryo, sans-serif; color: #e8eff4; background: #11171d; --panel: #1a242c; --line: #344651; --muted: #a9bec9; --accent: #77dfcc; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main, .top { max-width: 1240px; margin: auto; padding: 22px 26px; }
+.top { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; align-items: flex-end; padding-top: 30px; }
+.title span { display: block; color: var(--accent); font-weight: 700; font-size: .76rem; letter-spacing: .2em; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.55rem); margin: 0; font-weight: 660; }
+h2 { font-size: 1.14rem; margin: 0 0 .65rem; font-weight: 690; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.between { justify-content: space-between; margin-bottom: .65rem; }
+.between h2 { margin: 0; }
+.tools { display: flex; flex-wrap: wrap; gap: .5rem; }
+nav { display: flex; gap: .3rem; border-bottom: 1px solid var(--line); overflow-x: auto; }
+nav button { border-radius: 6px 6px 0 0; color: var(--muted); border: 0; border-bottom: 3px solid transparent; background: transparent; white-space: nowrap; }
+nav button[aria-current] { border-bottom-color: var(--accent); color: var(--accent); }
+button, input, select, textarea { font: inherit; }
+button { appearance: none; background: #24343e; border: 1px solid #49606d; min-height: 40px; border-radius: 6px; padding: .38rem .8rem; color: #e8eff4; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: #91e1cb; border-color: #91e1cb; color: #101f20; font-weight: 690; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input, select, textarea { border: 1px solid #49606d; border-radius: 5px; padding: .35rem .5rem; background: #121b22; color: #edf5f8; min-width: 0; width: 100%; min-height: 40px; }
+textarea { resize: vertical; }
+input[type="checkbox"] { width: 20px; min-height: 20px; accent-color: var(--accent); }
+label { display: grid; gap: .28rem; color: var(--muted); font-size: .91rem; margin-bottom: .6rem; min-width: 0; }
+.dashboard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 18px; background: var(--panel); }
+#skills .card + .card { margin-top: 14px; }
+.full { grid-column: 1 / -1; }
+.fields, .attributes, .filters { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.attributes { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.attr { display: flex; align-items: center; gap: .2rem; }
+.attr button { font-size: .79rem; flex: none; padding-inline: .4rem; white-space: nowrap; }
+.stats { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.budgets { grid-template-columns: 1fr 1.4fr .65fr .65fr; }
+.counter { display: flex; align-items: center; gap: .45rem; color: var(--muted); }
+.counter output { font-weight: 720; font-size: 1.4rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.filters { grid-template-columns: 1.25fr 1fr auto; margin-block: .6rem; align-items: end; }
+.toggle, .inline { display: flex; align-items: center; gap: .4rem; }
+.inline input { width: 4.4rem; }
+.hint, #message { color: var(--muted); min-height: 1.3em; margin: .65rem 0; }
+#message:empty { min-height: 0; }
+.warn, #message[data-error] { color: #ffc19b; }
+.skill { display: grid; grid-template-columns: minmax(150px, 2.2fr) repeat(5,minmax(53px, .65fr)) auto; gap: .55rem; align-items: center; padding: .55rem 0; border-top: 1px solid var(--line); }
+.legend { color: var(--muted); font-size: .82rem; }
+.skill label { margin: 0; }
+.skill .cell-caption { display: none; }
+.skill-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.skill-name small { color: var(--muted); }
+.skill-name select { margin-top: .25rem; }
+.skill button.star { color: var(--accent); min-width: 42px; padding-inline: .5rem; }
+.skill .actions { display: flex; gap: .2rem; }
+.transfer-actions { margin-top: .75rem; margin-bottom: .75rem; }
+#code { font-family: "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+@media (max-width: 850px) {
+  .attributes { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .budgets { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .skill .actions { flex-direction: column; }
+}
+@media (max-width: 640px) {
+  main, .top { padding: 12px; }
+  .dashboard { grid-template-columns: minmax(0,1fr); }
+  .card { padding: 13px; }
+  .stats, .filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .filters .toggle { grid-column: 1 / -1; }
+  .legend { display: none; }
+  .skill { grid-template-columns: repeat(5,minmax(0,1fr)); gap: .4rem; }
+  .skill-name { grid-column: 1 / 4; }
+  .skill .actions { grid-area: 1 / 4 / 2 / 6; flex-direction: row; justify-content: flex-end; }
+  .skill .cell-caption { display: inline; font-size: .69rem; }
+}
+
+.release{margin:.2rem 0 0;font-size:.83rem;color:var(--muted)}
+.public-notes{border-top:1px solid var(--line);margin-top:1.2rem;padding-top:.65rem;color:var(--muted);font-size:.86rem}
+.public-notes a{color:var(--accent)}
+</style>
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+</head>
+<body>
+  <header class="top">
+    <div class="title"><span>第6版・第7版対応</span><h1>TRPG Character Editor</h1><p class="release">v0.3.4 · TRPG Terminal v0.3.4 · TC1 · 無料・非公式</p></div>
+    <div class="tools"><button id="new">新規</button><button id="duplicate">複製</button><button id="open">JSONを開く</button><button class="primary" id="save">JSONを保存</button></div>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </header>
+  <main>
+    <nav aria-label="編集画面"><button data-page="sheet" aria-current="page">探索者</button><button data-page="skills">技能配分</button><button data-page="transfer">VRChat転送</button></nav>
+    <p id="message" role="status"></p>
+    <section id="sheet">
+      <div class="dashboard">
+        <section class="card"><h2>基本情報</h2><div class="fields" id="profile"></div><label>使用ルール<select id="edition"><option value="6">クトゥルフ神話TRPG 第6版</option><option value="7">クトゥルフ神話TRPG 第7版</option></select></label><label>キャラクター設定・メモ<textarea id="memo" rows="5" maxlength="192"></textarea></label></section>
+        <section class="card"><div class="row between"><h2>能力値</h2><button class="primary" id="roll">全能力値をロール</button></div><div class="attributes" id="attributes"></div><p id="rollResult" class="hint" aria-live="polite"></p><p class="hint">年齢補正は手動で反映してください。</p></section>
+        <section class="card full"><div class="row between"><h2>ステータス</h2><button id="calculate">初期値を計算</button></div><div class="fields stats" id="stats"></div></section>
+      </div>
+    </section>
+    <section id="skills" hidden>
+      <section class="card">
+        <h2>技能ポイント</h2>
+        <div class="fields budgets">
+          <label>職業ポイント総数<input id="budget" inputmode="numeric" placeholder="未指定"></label>
+          <label>または計算式<input id="formula" placeholder="例　EDU×2＋DEX×2" maxlength="80"></label>
+          <div class="counter"><span>職業 残り</span><output id="jobLeft">—</output></div>
+          <div class="counter"><span>興味 残り</span><output id="interestLeft">—</output></div>
+        </div>
+        <p class="hint" id="warnings" aria-live="polite"></p>
+      </section>
+      <section class="card">
+        <div class="row between"><h2>技能一覧</h2><button id="add">＋ 追加技能</button></div>
+        <div class="filters">
+          <label>技能名<input id="search" type="search" maxlength="48" placeholder="例　目星"></label>
+          <label>カテゴリ<select id="category"><option value="-1">全カテゴリ</option></select></label>
+          <label class="toggle"><input id="favoriteOnly" type="checkbox"> お気に入りのみ</label>
+        </div>
+        <div class="skill legend"><span>技能名</span><span>職業技能</span><span>初期値</span><span>職業配分</span><span>興味配分</span><span>最終値</span><span></span></div>
+        <div id="skillRows"></div>
+      </section>
+    </section>
+    <section id="transfer" hidden>
+      <section class="card">
+        <div class="row between"><h2>VRChat転送コード</h2><label class="inline">転送先の技能枠<input id="capacity" inputmode="numeric" value="96" size="4"></label><label class="inline">版ごとのお気に入り上限<input id="favoriteCap" inputmode="numeric" value="12" size="4"></label></div>
+        <p class="hint">HTMLでの職業・興味ポイント配分はJSONに保存します。VRChatには最終技能値を転送します。</p>
+        <label for="code">転送コード</label><textarea id="code" rows="8" spellcheck="false" autocomplete="off" maxlength="12500"></textarea>
+        <div class="tools transfer-actions"><button class="primary" id="generate">コードを生成</button><button id="generateParts">分割コードを生成</button><button id="copy">コピー</button><button id="readCode">コードを読み込む</button></div>
+        <div id="partPicker" class="row" hidden><button id="previousPart">前の部</button><output id="partStatus"></output><button id="nextPart">次の部</button><button id="allParts">全パート</button></div>
+      </section>
+    </section>
+  <footer class="public-notes" aria-label="利用案内と権利表記">
+      <p>探索者の入力はブラウザー内で処理します。再編集や別端末への移行には、上部の「JSONを保存」で控えを作ってください。</p>
+      <details open>
+        <summary>利用案内・権利表記</summary>
+        <p>無料の非公式ファン制作ツールです。プレイには対応する版のルールを参照してください。</p>
+        <p>本作は、「株式会社アークライト」及び「株式会社KADOKAWA」が権利を有する『クトゥルフ神話TRPG』シリーズの二次創作物です。<br>
+        Call of Cthulhu is copyright ©1981, 2015, 2019 by Chaosium Inc. ;all rights reserved. Arranged by Arclight Inc.<br>
+        Call of Cthulhu is a registered trademark of Chaosium Inc.<br>
+        PUBLISHED BY KADOKAWA CORPORATION　「クトゥルフ神話TRPG」「新クトゥルフ神話TRPG」</p>
+        <p lang="en">This website uses trademarks and/or copyrights owned by Chaosium Inc/Moon Design Publications LLC, which are used under Chaosium Inc’s Fan Material Policy. We are expressly prohibited from charging you to use or access this content. This website is not published, endorsed, or specifically approved by Chaosium Inc. For more information about Chaosium Inc’s products, please visit <a href="https://www.chaosium.com/">www.chaosium.com</a>.</p>
+        <p><a href="https://product.kadokawa.co.jp/cthulhu/guideline.html">KADOKAWAの二次創作ガイドライン</a> · <a href="https://www.chaosium.com/fan-material-policy/">Chaosium Fan Material Policy</a> · <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHubのプライバシー情報</a></p>
+      </details>
+    </footer>
+  </main>
+  <script>const catalog = [{"id":1,"name":"目星","category":1,"mask":3,"base":[25,25]},{"id":2,"name":"聞き耳","category":1,"mask":3,"base":[25,20]},{"id":3,"name":"図書館","category":1,"mask":3,"base":[25,20]},{"id":4,"name":"応急手当","category":4,"mask":3,"base":[30,30]},{"id":5,"name":"回避","category":5,"mask":3,"base":["D","D"]},{"id":6,"name":"心理学","category":2,"mask":3,"base":[5,10]},{"id":7,"name":"医学","category":3,"mask":3,"base":[5,1]},{"id":8,"name":"精神分析","category":3,"mask":3,"base":[1,1]},{"id":9,"name":"クトゥルフ神話","category":3,"mask":3,"base":[0,0]},{"id":10,"name":"オカルト","category":3,"mask":3,"base":[5,5]},{"id":11,"name":"歴史","category":3,"mask":3,"base":[20,5]},{"id":12,"name":"考古学","category":3,"mask":3,"base":[1,1]},{"id":13,"name":"人類学","category":3,"mask":3,"base":[1,1]},{"id":14,"name":"鑑定","category":3,"mask":2,"base":[null,5]},{"id":15,"name":"経理","category":3,"mask":3,"base":[10,5]},{"id":16,"name":"法律","category":3,"mask":3,"base":[5,5]},{"id":17,"name":"薬学","category":3,"mask":3,"base":[1,1]},{"id":18,"name":"言いくるめ","category":2,"mask":3,"base":[5,5]},{"id":19,"name":"説得","category":2,"mask":3,"base":[15,10]},{"id":20,"name":"信用","category":2,"mask":3,"base":[15,0]},{"id":21,"name":"値切り","category":2,"mask":1,"base":[5,null]},{"id":22,"name":"魅惑","category":2,"mask":2,"base":[null,15]},{"id":23,"name":"威圧","category":2,"mask":2,"base":[null,15]},{"id":24,"name":"母国語","category":7,"mask":3,"base":["L","L"]},{"id":25,"name":"ほかの言語","category":7,"mask":3,"base":[1,1]},{"id":26,"name":"変装","category":4,"mask":3,"base":[1,5]},{"id":27,"name":"鍵開け","category":4,"mask":3,"base":[1,1]},{"id":28,"name":"手さばき","category":4,"mask":2,"base":[null,10]},{"id":29,"name":"隠す","category":1,"mask":1,"base":[15,null]},{"id":30,"name":"隠れる","category":1,"mask":1,"base":[10,null]},{"id":31,"name":"忍び歩き","category":1,"mask":1,"base":[10,null]},{"id":32,"name":"隠密","category":1,"mask":2,"base":[null,20]},{"id":33,"name":"追跡","category":1,"mask":3,"base":[10,10]},{"id":34,"name":"ナビゲート","category":4,"mask":3,"base":[10,10]},{"id":35,"name":"登攀","category":4,"mask":3,"base":[40,20]},{"id":36,"name":"跳躍","category":4,"mask":3,"base":[25,20]},{"id":37,"name":"水泳","category":4,"mask":3,"base":[25,20]},{"id":38,"name":"投擲","category":5,"mask":3,"base":[25,20]},{"id":39,"name":"運転（自動車）","category":4,"mask":3,"base":[20,20]},{"id":40,"name":"乗馬","category":4,"mask":3,"base":[5,5]},{"id":41,"name":"操縦","category":4,"mask":3,"base":[1,1]},{"id":42,"name":"機械修理","category":4,"mask":3,"base":[20,10]},{"id":43,"name":"電気修理","category":4,"mask":3,"base":[10,10]},{"id":44,"name":"重機械操作","category":4,"mask":3,"base":[1,1]},{"id":45,"name":"コンピューター","category":3,"mask":3,"base":[1,5]},{"id":46,"name":"電子工学","category":3,"mask":3,"base":[1,1]},{"id":47,"name":"写真術","category":6,"mask":1,"base":[10,null]},{"id":48,"name":"芸術","category":6,"mask":1,"base":[5,null]},{"id":49,"name":"製作","category":6,"mask":1,"base":[5,null]},{"id":50,"name":"芸術／製作","category":6,"mask":2,"base":[null,5]},{"id":51,"name":"博物学","category":3,"mask":1,"base":[10,null]},{"id":52,"name":"自然","category":3,"mask":2,"base":[null,10]},{"id":53,"name":"サバイバル","category":4,"mask":2,"base":[null,10]},{"id":54,"name":"科学","category":3,"mask":2,"base":[null,1]},{"id":55,"name":"化学","category":3,"mask":1,"base":[1,null]},{"id":56,"name":"生物学","category":3,"mask":1,"base":[1,null]},{"id":57,"name":"地質学","category":3,"mask":1,"base":[1,null]},{"id":58,"name":"天文学","category":3,"mask":1,"base":[1,null]},{"id":59,"name":"物理学","category":3,"mask":1,"base":[1,null]},{"id":60,"name":"キック","category":5,"mask":1,"base":[25,null]},{"id":61,"name":"組み付き","category":5,"mask":1,"base":[25,null]},{"id":62,"name":"こぶし（パンチ）","category":5,"mask":1,"base":[50,null]},{"id":63,"name":"頭突き","category":5,"mask":1,"base":[10,null]},{"id":64,"name":"マーシャルアーツ","category":5,"mask":1,"base":[1,null]},{"id":65,"name":"近接戦闘（格闘）","category":5,"mask":2,"base":[null,25]},{"id":66,"name":"拳銃","category":5,"mask":1,"base":[20,null]},{"id":67,"name":"サブマシンガン","category":5,"mask":1,"base":[15,null]},{"id":68,"name":"ショットガン","category":5,"mask":1,"base":[30,null]},{"id":69,"name":"マシンガン","category":5,"mask":1,"base":[15,null]},{"id":70,"name":"ライフル","category":5,"mask":1,"base":[25,null]},{"id":71,"name":"射撃（拳銃）","category":5,"mask":2,"base":[null,20]},{"id":72,"name":"射撃（ライフル／ショットガン）","category":5,"mask":2,"base":[null,25]}];
+const Character = (() => {
+    const maxId = 2147483647;
+    const maxBinary = 7488;
+    const codeLimit = 10000;
+    const partSize = 420;
+    const partLimit = 24;
+    const defaultLimits = { capacity: 96, favorites: 12 };
+    const attributes = ['STR','CON','POW','DEX','APP','SIZ','INT','EDU'];
+    const categories = ['その他','探索','交渉','知識','行動','戦闘','制作','言語'];
+    const utf8 = new TextEncoder();
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+    const base64Pattern = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+    const idPattern = /^[a-zA-Z0-9_-]{1,64}$/;
+
+    function fail(message) { throw new Error(message); }
+    function integer(value, min, max, label) {
+        if (!Number.isInteger(value) || value < min || value > max) fail(label + ' が範囲外です');
+        return value;
+    }
+    function string(value, max, multiline, label) {
+        if (typeof value !== 'string' || value.length > max ||
+            (multiline ? /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/ : /[\x00-\x1f\x7f-\x9f]/).test(value) ||
+            text.decode(utf8.encode(value)) !== value) fail(label + ' に長さ超過または無効な文字があります');
+        return value;
+    }
+    function entries(value, max, label) {
+        if (!Array.isArray(value) || value.length > max) fail(label + ' の件数が上限を超えるか、形式が不正です');
+        return value;
+    }
+    function fresh() {
+        const bytes = crypto.getRandomValues(new Uint8Array(12));
+        const id = 'html-' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        return { schema: 2, id, edition: 6, next: 1000, profile: ['', '', '', ''],
+            numbers: Array(19).fill(-1), standard: [], custom: [], favorites: [[], []],
+            plan: { defaultBase: true, budget: '', formula: '', rows: [] } };
+    }
+    function duplicate(original) {
+        return { ...JSON.parse(JSON.stringify(original)), id: fresh().id };
+    }
+    function visible(entry, edition) { return (entry.mask & (edition === 6 ? 1 : 2)) !== 0; }
+    function validate(c, catalog, limits = defaultLimits) {
+        if (!c || c.schema !== 2) fail('未対応の探索者データ形式です');
+        if (!idPattern.test(c.id) || typeof c.id !== 'string') fail('探索者IDが不正です');
+        integer(c.edition, 6, 7, '版');
+        integer(c.next, 1000, maxId, '次の追加技能ID');
+        if (entries(c.profile, 4, '基本情報').length !== 4 || entries(c.numbers, 19, '能力値').length !== 19)
+            fail('探索者の基本情報または能力値が不足しています');
+        const ids = new Set();
+        const standard = entries(c.standard, catalog.length, '標準技能').map(row => {
+            if (entries(row, 2, '標準技能').length !== 2) fail('標準技能の列数が不正です');
+            const id = integer(row[0], 1, catalog.length, '標準技能ID');
+            if (ids.has(id)) fail('標準技能IDが重複しています');
+            ids.add(id);
+            return [id, integer(row[1], 0, 100, '技能値')];
+        });
+        const custom = entries(c.custom, limits.capacity - catalog.length, '追加技能').map(row => {
+            if (entries(row, 4, '追加技能').length !== 4) fail('追加技能の列数が不正です');
+            const id = integer(row[0], 1000, c.next - 1, '追加技能ID');
+            if (ids.has(id)) fail('追加技能IDが重複しています');
+            ids.add(id);
+            const label = string(row[3], 24, false, '追加技能名').trim();
+            if (!label) fail('追加技能名を入力してください');
+            return [id, integer(row[1], 0, categories.length - 1, 'カテゴリ'), integer(row[2], -1, 100, '技能値'), label];
+        });
+        if (entries(c.favorites, 2, 'お気に入り').length !== 2) fail('版別のお気に入り情報が不足しています');
+        const favorites = c.favorites.map((list, edition) => {
+            const seen = new Set();
+            return entries(list, limits.favorites, 'お気に入り').map(id => {
+                if (!Number.isInteger(id) || seen.has(id) ||
+                    !(id >= 1 && id <= catalog.length ? visible(catalog[id - 1], 6 + edition) : ids.has(id)))
+                    fail('お気に入りに無効または重複した技能IDがあります');
+                seen.add(id);
+                return id;
+            });
+        });
+        return { schema: 2, id: c.id, edition: c.edition, next: c.next,
+            profile: c.profile.map((item, i) => string(item, i === 3 ? 192 : 24, i === 3, '基本情報')),
+            numbers: c.numbers.map(item => integer(item, -1, 99999, '能力値・ステータス')),
+            standard, custom, favorites };
+    }
+
+    function checksum(bytes) {
+        let low = 1;
+        let high = 0;
+        for (const byte of bytes) {
+            low = (low + byte) % 65521;
+            high = (high + low) % 65521;
+        }
+        return ((high * 65536 + low) >>> 0).toString(16).toUpperCase().padStart(8, '0');
+    }
+    function encode(character, catalog, limits) {
+        const c = validate(character, catalog, limits);
+        const bytes = [];
+        function put(n) {
+            while (n >= 128) { bytes.push((n & 127) | 128); n >>>= 7; }
+            bytes.push(n);
+        }
+        function putText(value) {
+            const encoded = utf8.encode(value);
+            put(encoded.length);
+            bytes.push(...encoded);
+        }
+        put(c.schema); put(c.edition); putText(c.id); put(c.next);
+        c.profile.forEach(putText);
+        c.numbers.forEach(n => put(n + 1));
+        put(c.standard.length);
+        c.standard.slice().sort((a,b) => a[0]-b[0]).forEach(([id, value]) => { put(id); put(value); });
+        put(c.custom.length);
+        c.custom.forEach(([id, group, value, name]) => { put(id); put(group); put(value + 1); putText(name); });
+        c.favorites.forEach(list => { put(list.length); list.forEach(put); });
+        if (bytes.length > maxBinary) fail('転送コードの上限を超えています');
+        return 'TC1.' + checksum(bytes) + '.' + btoa(String.fromCharCode(...bytes));
+    }
+    function decode(code, catalog, limits = defaultLimits) {
+        code = code.trim();
+        if (code.length > codeLimit || code.length <= 13 || !/^TC1\.[0-9A-F]{8}\./.test(code)) fail('転送コードの形式が不正です');
+        const body = code.slice(13);
+        if (!base64Pattern.test(body)) fail('転送コードの文字が不正です');
+        const binary = atob(body);
+        if (btoa(binary) !== body) fail('転送コードが破損しています');
+        const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+        if (bytes.length > maxBinary || checksum(bytes) !== code.slice(4,12)) fail('転送コードが破損しています');
+        let pos = 0;
+        function read() {
+            let n = 0;
+            for (let shift = 0; shift <= 28 && pos < bytes.length; shift += 7) {
+                const byte = bytes[pos++];
+                if (shift === 28 && byte > 7) break;
+                n += (byte & 127) * (2 ** shift);
+                if (byte < 128) {
+                    if (shift === 0 || byte !== 0) return n;
+                    break;
+                }
+            }
+            fail('転送コードに不完全な数値があります');
+        }
+        function readText(max) {
+            const length = read();
+            if (length > max * 3 || length > bytes.length - pos) fail('転送コードに不完全な文字列があります');
+            pos += length;
+            return text.decode(bytes.subarray(pos - length, pos));
+        }
+        function many(max, readOne) {
+            return Array.from({ length: integer(read(), 0, max, '転送レコード件数') }, readOne);
+        }
+        const schema = read();
+        if (schema !== 2) fail('未対応の探索者データ形式です');
+        const c = { schema, edition: read(), id: readText(64), next: read(),
+            profile: [readText(24),readText(24),readText(24),readText(192)],
+            numbers: Array.from({ length: 19 }, () => read() - 1),
+            standard: many(catalog.length, () => [read(),read()]),
+            custom: many(limits.capacity - catalog.length, () => [read(),read(),read() - 1,readText(24)]),
+            favorites: [many(limits.favorites,read),many(limits.favorites,read)] };
+        if (pos !== bytes.length) fail('転送コードに余分なデータがあります');
+        return validate(c, catalog, limits);
+    }
+    function parts(code) {
+        const hash = code.slice(4, 12);
+        const body = code.slice(13);
+        const total = Math.ceil(body.length / partSize);
+        return Array.from({ length: total }, (_, i) =>
+            'TP1.' + hash + '.' + (i+1) + '.' + total + '.' + body.slice(i*partSize, (i+1)*partSize));
+    }
+    function joinParts(lines) {
+        const bodies = [];
+        let hash = '';
+        let count = 0;
+        for (const line of lines) {
+            const match = /^TP1\.([0-9A-F]{8})\.(\d{1,2})\.(\d{1,2})\.([a-zA-Z0-9+/=]+)$/.exec(line.trim());
+            if (!match) fail('分割コードの形式が不正です');
+            const [, sum, index, total, body] = match;
+            const n = integer(+total, 1, partLimit, '分割総数');
+            const i = integer(+index, 1, n, '分割番号') - 1;
+            if (body.length > partSize || (i < n - 1 && body.length !== partSize) ||
+                (hash && (sum !== hash || n !== count)) || (bodies[i] && bodies[i] !== body)) fail('分割コードが一致しません');
+            hash = sum; count = n; bodies[i] = body;
+        }
+        for (let i = 0; i < count; i++) if (!bodies[i]) fail('分割コードが不足しています');
+        return 'TC1.' + hash + '.' + bodies.join('');
+    }
+
+    function rollAttribute(index, edition, d6 = () => 1 + Math.floor(Math.random() * 6)) {
+        const count = (index === 5 || index === 6 || (index === 7 && edition === 7)) ? 2 : 3;
+        let value = count === 2 || index === 7 ? (count === 2 ? 6 : 3) : 0;
+        for (let i = 0; i < count; i++) value += d6();
+        return value * (edition === 7 ? 5 : 1);
+    }
+    function startingStats(c, d6 = () => 1 + Math.floor(Math.random() * 6)) {
+        const [,con,pow,,,siz,int,edu] = c.numbers;
+        const v7 = c.edition === 7;
+        const scale = v7 ? 1 : 5;
+        const hp = con < 0 || siz < 0 ? -1 : v7 ? Math.floor((con+siz)/10) : Math.ceil((con+siz)/2);
+        const mythos = c.standard.find(([id]) => id === 9)?.[1] ?? 0;
+        const sanMax = 99 - mythos < 0 ? 0 : 99 - mythos;
+        const san = pow < 0 ? -1 : Math.min(sanMax, pow*scale);
+        const mp = pow < 0 ? -1 : v7 ? Math.floor(pow/5) : pow;
+        return v7 ? { 8: hp, 9: hp, 10: san, 11: sanMax, 12: mp, 13: mp, 18: v7 && c.numbers[18] < 0 ? (d6()+d6()+d6())*5 : c.numbers[18] } :
+            { 8: hp, 9: hp, 10: san, 11: sanMax, 12: mp, 13: mp,
+                15: pow < 0 ? -1 : pow*5, 16: int < 0 ? -1 : int*5, 17: edu < 0 ? -1 : Math.min(99, edu*5) };
+    }
+    function initialSkill(entry, c) {
+        const value = entry.base[c.edition - 6];
+        if (value === 'D') return c.numbers[3] < 0 ? -1 : c.edition === 6 ? c.numbers[3]*2 : Math.floor(c.numbers[3]/2);
+        if (value === 'L') return c.numbers[7] < 0 ? -1 : c.numbers[7]*(c.edition === 6 ? 5 : 1);
+        return value ?? -1;
+    }
+    function formulaBudget(c, formula) {
+        const terms = formula.toUpperCase().replace(/\s/g, '').split('+');
+        if (!formula || terms.length > 8) fail('計算式は EDU×2＋DEX×2 の形式で入力してください');
+        return terms.reduce((total, term) => {
+            const match = /^([A-Z]{3})[*×]([1-9]|10)$/.exec(term);
+            const index = match ? attributes.indexOf(match[1]) : -1;
+            if (index < 0 || c.numbers[index] < 0) fail('職業ポイント計算式か能力値を確認してください');
+            return total + c.numbers[index] * +match[2];
+        }, 0);
+    }
+    return { attributes, categories, defaultLimits, fresh, duplicate, visible, validate, encode, decode, parts, joinParts,
+        rollAttribute, startingStats, initialSkill, formulaBudget, checksum };
+})();
+if (typeof module === 'object') module.exports = Character;
+
+(() => {
+    const $ = id => document.getElementById(id);
+    const on = (id, event, callback) => $(id).addEventListener(event, callback);
+    const create = (tag, value) => {
+        const node = document.createElement(tag);
+        if (value !== undefined) node.textContent = value;
+        return node;
+    };
+    const fromAscii = value => value.normalize('NFKC').trim();
+    const fieldNumber = (value, max = 99999) => {
+        value = fromAscii(value);
+        if (!value) return -1;
+        if (!/^\d{1,5}$/.test(value) || Number(value) > max) throw Error('0～' + max + 'の整数を入力してください');
+        return Number(value);
+    };
+    const level = (n) => n < 0 ? '' : String(n);
+    let active = Character.fresh();
+    let dirty = false;
+    let page = 'sheet';
+    let generated = [];
+    let partIndex = 0;
+
+    function notice(message, error = false) {
+        $('message').textContent = message;
+        $('message').toggleAttribute('data-error', error);
+    }
+    function run(callback) {
+        try { callback(); }
+        catch (error) { notice(error.message, true); }
+    }
+    function change() { dirty = true; }
+    function replaceAllowed() { return !dirty || confirm('編集中の内容を置き換えますか？必要に応じて先にJSONを保存してください。'); }
+
+    function editable(label, value, callback, numeric = false) {
+        const wrapper = create('label', label);
+        const input = create('input');
+        input.value = value;
+        input.setAttribute('aria-label', label);
+        if (numeric) { input.inputMode = 'numeric'; input.maxLength = 5; }
+        input.addEventListener('input', () => {
+            input.setCustomValidity('');
+            try { callback(input.value); change(); }
+            catch (error) { input.setCustomValidity(error.message); notice(error.message, true); }
+        });
+        wrapper.append(input);
+        return [wrapper, input];
+    }
+    function checkInputs() {
+        const invalid = [...document.querySelectorAll('input, textarea')].find(input => !input.validity.valid);
+        if (invalid) throw Error(invalid.validationMessage);
+    }
+    function option(value, name) {
+        const node = create('option', name); node.value = value; return node;
+    }
+    function button(label, callback) {
+        const node = create('button', label);
+        node.addEventListener('click', () => run(callback));
+        return node;
+    }
+    function showSheet() {
+        $('profile').replaceChildren();
+        ['探索者名','性別','職業'].forEach((label, i) => {
+            const [wrapper, input] = editable(label, active.profile[i], value => { active.profile[i] = value; });
+            input.maxLength = 24;
+            $('profile').append(wrapper);
+        });
+        $('profile').append(editable('年齢', level(active.numbers[14]), value => { active.numbers[14] = fieldNumber(value); }, true)[0]);
+        $('edition').value = active.edition;
+        $('memo').value = active.profile[3];
+        $('attributes').replaceChildren();
+        Character.attributes.forEach((label, i) => {
+            const [wrapper, input] = editable(label, level(active.numbers[i]), value => { active.numbers[i] = fieldNumber(value); }, true);
+            const row = create('span');
+            row.className = 'attr';
+            const reroll = button('振る', () => {
+                const value = Character.rollAttribute(i, active.edition);
+                input.value = value;
+                input.setCustomValidity('');
+                active.numbers[i] = value;
+                $('rollResult').textContent = label + '　' + value;
+                change();
+            });
+            reroll.setAttribute('aria-label', label + 'を振り直す');
+            row.append(input, reroll); wrapper.append(row); $('attributes').append(wrapper);
+        });
+        $('stats').replaceChildren();
+        const labels = ['HP 現在','HP 最大','SAN 現在','SAN 最大','MP 現在','MP 最大'];
+        labels.forEach((label, i) => appendStatus(label, i + 8));
+        if (active.edition === 6) ['幸運','アイデア','知識'].forEach((label, i) => appendStatus(label, i + 15));
+        else appendStatus('幸運', 18);
+    }
+    function appendStatus(label, field) {
+        $('stats').append(editable(label, level(active.numbers[field]), value => { active.numbers[field] = fieldNumber(value); }, true)[0]);
+    }
+
+    function planRow(id) {
+        return active.plan.rows.find(row => row.id === id) ?? { id, job: false, base: -1, occupation: 0, interest: 0, computed: false };
+    }
+    function savePlan(row) {
+        if (!active.plan.rows.includes(row)) active.plan.rows.push(row);
+    }
+    function skillInfo(entry) {
+        if (entry.id <= catalog.length) {
+            const saved = active.standard.find(([id]) => id === entry.id)?.[1] ?? -1;
+            return [saved, Character.initialSkill(entry, active)];
+        }
+        return [entry.custom[2], -1];
+    }
+    function skillValue(entry, row) {
+        const [saved, defaultValue] = skillInfo(entry);
+        const base = row.base >= 0 ? row.base : defaultValue;
+        if (row.computed || (saved < 0 && active.plan.defaultBase && entry.id <= catalog.length))
+            return base < 0 && row.occupation + row.interest === 0 ? -1 : Math.max(0, base) + row.occupation + row.interest;
+        return saved;
+    }
+    function skills() {
+        return catalog.filter(entry => Character.visible(entry, active.edition)).concat(active.custom.map(custom =>
+            ({ id: custom[0], category: custom[1], name: custom[3], custom })));
+    }
+    function filterSkills() {
+        const search = fromAscii($('search').value).toLowerCase();
+        const category = +$('category').value;
+        const favorites = active.favorites[active.edition - 6];
+        const matches = skills().filter(entry => (category < 0 || entry.category === category) &&
+            (!$('favoriteOnly').checked || favorites.includes(entry.id)) && fromAscii(entry.name).toLowerCase().includes(search));
+        $('skillRows').replaceChildren(...matches.map(renderSkill));
+        if (matches.length === 0) $('skillRows').append(create('p', '一致する技能がありません'));
+        showBudget();
+    }
+    function renderSkill(entry) {
+        const row = planRow(entry.id);
+        const line = create('div'); line.className = 'skill';
+        const name = create('div'); name.className = 'skill-name';
+        const custom = entry.custom;
+        if (custom) {
+            const [label,input] = editable('追加技能名', custom[3], value => { custom[3] = value; });
+            input.maxLength = 24;
+            name.append(label);
+            const category = create('select');
+            category.setAttribute('aria-label', '追加技能のカテゴリ');
+            category.append(...Character.categories.map((label, i) => option(i, label)));
+            category.value = custom[1];
+            category.addEventListener('change', () => { custom[1] = +category.value; change(); filterSkills(); });
+            name.append(category);
+        } else name.append(create('strong', entry.name), create('small', Character.categories[entry.category]));
+        const final = create('output', level(skillValue(entry, row)) || '—');
+        final.setAttribute('aria-label', entry.name + 'の最終技能値');
+        const editPlan = (field, value) => {
+            row[field] = value;
+            if (field !== 'job') row.computed = true;
+            savePlan(row);
+            final.value = level(skillValue(entry, row)) || '—';
+            showBudget();
+        };
+        const job = create('input');
+        job.type = 'checkbox'; job.checked = row.job;
+        job.setAttribute('aria-label', entry.name + 'を職業技能に指定');
+        job.addEventListener('change', () => { editPlan('job', job.checked); change(); });
+        const inputCell = (label, field, shown) => {
+            const [cell, input] = editable(label, shown, value => {
+                const n = fieldNumber(value);
+                editPlan(field, field === 'base' ? n : Math.max(0,n));
+            }, true);
+            input.setAttribute('aria-label', entry.name + 'の' + label);
+            cell.firstChild.remove();
+            cell.prepend(caption(label));
+            return cell;
+        };
+        const actions = create('div'); actions.className = 'actions';
+        const list = active.favorites[active.edition - 6];
+        const star = button(list.includes(entry.id) ? '★' : '☆', () => {
+            const index = list.indexOf(entry.id);
+            if (index >= 0) list.splice(index, 1);
+            else {
+                if (list.length >= limits().favorites) throw Error('お気に入り上限に達しました');
+                list.push(entry.id);
+            }
+            change();
+            filterSkills();
+        });
+        star.className = 'star';
+        star.setAttribute('aria-label', entry.name + 'のお気に入りを切り替え');
+        star.setAttribute('aria-pressed', String(list.includes(entry.id)));
+        actions.append(star);
+        if (custom) actions.append(button('削除', () => {
+            if (!confirm('この追加技能を削除しますか？')) return;
+            active.custom = active.custom.filter(item => item !== custom);
+            active.favorites = active.favorites.map(items => items.filter(id => id !== entry.id));
+            active.plan.rows = active.plan.rows.filter(item => item.id !== entry.id);
+            change(); filterSkills();
+        }));
+        const autoBase = skillInfo(entry)[1];
+        const baseCell = inputCell('初期値','base',level(row.base));
+        baseCell.querySelector('input').placeholder = level(autoBase) || '—';
+        const resultCell = create('label');
+        resultCell.append(caption('最終値'), final);
+        const jobCell = create('label'); jobCell.append(caption('職業技能'),job);
+        line.append(name, jobCell, baseCell, inputCell('職業配分','occupation',row.occupation || ''),
+            inputCell('興味配分','interest',row.interest || ''), resultCell, actions);
+        return line;
+    }
+    function caption(content) { const label = create('span',content); label.className = 'cell-caption'; return label; }
+    function showBudget() {
+        const warnings = [];
+        let jobBudget = -1;
+        try {
+            jobBudget = fieldNumber(active.plan.budget);
+            if (jobBudget < 0 && active.plan.formula)
+                jobBudget = Character.formulaBudget(active, fromAscii(active.plan.formula));
+            if (jobBudget < 0 && active.edition === 6 && active.numbers[7] >= 0)
+                jobBudget = active.numbers[7] * 20;
+        } catch (error) { warnings.push(error.message); }
+        const available = skills();
+        const ids = new Set(available.map(entry => entry.id));
+        const rows = active.plan.rows.filter(row => ids.has(row.id));
+        const jobUsed = rows.reduce((total,row) => total + row.occupation,0);
+        const interestUsed = rows.reduce((total,row) => total + row.interest,0);
+        const interestBudget = active.numbers[6] < 0 ? -1 : active.numbers[6] * (active.edition === 6 ? 10 : 2);
+        $('jobLeft').value = jobBudget < 0 ? '—' : jobBudget - jobUsed;
+        $('interestLeft').value = interestBudget < 0 ? '—' : interestBudget - interestUsed;
+        if (jobBudget >= 0 && jobUsed > jobBudget || interestBudget >= 0 && interestUsed > interestBudget)
+            warnings.push('技能ポイントを超過しています');
+        if (rows.some(row => !row.job && row.occupation > 0)) warnings.push('職業技能の指定がない配分があります');
+        if (rows.some(row => row.id === 9 && row.occupation + row.interest > 0)) warnings.push('通常作成ではクトゥルフ神話に配分しません');
+        if (available.some(entry => skillValue(entry, planRow(entry.id)) > 100)) warnings.push('100を超える技能値はVRChatへ転送できません');
+        $('warnings').textContent = warnings.join('。');
+        $('warnings').classList.toggle('warn', warnings.length > 0);
+    }
+
+    function limits() {
+        const capacity = fieldNumber($('capacity').value,128);
+        const favorites = fieldNumber($('favoriteCap').value,128);
+        if (capacity < 72 || favorites < 1 || favorites > capacity) throw Error('転送先の上限を確認してください');
+        return { capacity, favorites };
+    }
+    function transferable(target) {
+        const c = structuredClone(active);
+        const values = new Map(c.standard);
+        for (const entry of skills()) {
+            const value = skillValue(entry, planRow(entry.id));
+            if (entry.id <= catalog.length) {
+                if (value >= 0) values.set(entry.id, value);
+                else values.delete(entry.id);
+            } else c.custom.find(item => item[0] === entry.id)[2] = value;
+        }
+        c.standard = [...values];
+        return Character.encode(c, catalog, target);
+    }
+    function selectPage(next) {
+        page = next;
+        for (const name of ['sheet','skills','transfer']) $(name).hidden = name !== page;
+        for (const tab of document.querySelectorAll('nav button')) {
+            if (tab.dataset.page === page) tab.setAttribute('aria-current','page');
+            else tab.removeAttribute('aria-current');
+        }
+        if (page === 'skills') filterSkills();
+    }
+    function showDocument() {
+        notice('');
+        $('budget').value = active.plan.budget;
+        $('formula').value = active.plan.formula;
+        $('rollResult').textContent = '';
+        $('code').value = '';
+        $('partPicker').hidden = true;
+        showSheet();
+        if (page === 'skills') filterSkills();
+    }
+    function sanitizedPlan(value, valid) {
+        const fallback = { defaultBase: false, budget: '', formula: '', rows: [] };
+        if (value === undefined) return fallback;
+        if (!value || typeof value.defaultBase !== 'boolean' || typeof value.budget !== 'string' || value.budget.length > 5 ||
+            typeof value.formula !== 'string' || value.formula.length > 80 || !Array.isArray(value.rows) || value.rows.length > 128)
+            throw Error('JSON内の技能配分形式が不正です');
+        const seen = new Set();
+        const rows = value.rows.map(row => {
+            if (!row || !Number.isInteger(row.id) || !((row.id >= 1 && row.id <= catalog.length) || valid.custom.some(c => c[0] === row.id)) ||
+                seen.has(row.id) || typeof row.job !== 'boolean' || typeof row.computed !== 'boolean' ||
+                !Number.isInteger(row.base) || row.base < -1 || row.base > 99999 ||
+                ![row.occupation,row.interest].every(n => Number.isInteger(n) && n >= 0 && n <= 99999))
+                throw Error('JSON内の技能配分が不正です');
+            seen.add(row.id);
+            return { id: row.id, job: row.job, computed: row.computed, base: row.base, occupation: row.occupation, interest: row.interest };
+        });
+        return { ...fallback, defaultBase: value.defaultBase, budget: value.budget, formula: value.formula, rows };
+    }
+    function loadDocument(value) {
+        const valid = Character.validate(value, catalog, { capacity: 128, favorites: 128 });
+        active = { ...valid, plan: sanitizedPlan(value.plan, valid) };
+        dirty = false;
+        showDocument();
+        notice('探索者を読み込みました');
+    }
+    function showPart() {
+        $('code').value = generated[partIndex];
+        $('partStatus').value = (partIndex+1) + ' / ' + generated.length;
+        $('previousPart').disabled = partIndex === 0;
+        $('nextPart').disabled = partIndex === generated.length - 1;
+    }
+    function generate(split) {
+        checkInputs();
+        const code = transferable(limits());
+        $('partPicker').hidden = !split;
+        if (split) { generated = Character.parts(code); partIndex = 0; showPart(); }
+        else $('code').value = code;
+        notice('転送コードを生成しました（' + code.length + '文字' + (split ? '／' + generated.length + '部' : '') + '）');
+    }
+
+    for (const tab of document.querySelectorAll('nav button'))
+        tab.addEventListener('click', () => run(() => { checkInputs(); selectPage(tab.dataset.page); }));
+    $('category').append(...Character.categories.map((name,i) => option(i,name)));
+    for (const [id,event] of [['search','input'],['category','change'],['favoriteOnly','change']])
+        on(id,event, () => run(() => { checkInputs(); filterSkills(); }));
+    on('memo','input', event => { active.profile[3] = event.target.value; change(); });
+    on('edition','change', event => {
+        if (active.numbers.slice(0,8).some(n => n >= 0) && !confirm('版を変更しますか？入力済みの能力値は自動換算しません。')) {
+            event.target.value = active.edition; return;
+        }
+        active.edition = +event.target.value; change(); showSheet();
+        $('rollResult').textContent = '';
+    });
+    on('roll','click', () => run(() => {
+        if (active.numbers.slice(0,8).some(n => n >= 0) && !confirm('入力済みの能力値も振り直しますか？')) return;
+        Character.attributes.forEach((_,i) => { active.numbers[i] = Character.rollAttribute(i,active.edition); });
+        change(); showSheet();
+        $('rollResult').textContent = Character.attributes.map((label,i) => label + ' ' + active.numbers[i]).join(' ／ ');
+    }));
+    on('calculate','click', () => run(() => {
+        checkInputs();
+        const stats = Character.startingStats(active);
+        let filled = 0;
+        for (const [field,value] of Object.entries(stats)) {
+            if (active.numbers[field] >= 0 || value < 0) continue;
+            active.numbers[field] = value; filled++;
+        }
+        if (filled > 0) change();
+        showSheet(); notice(filled + '項目の初期値を入力しました。入力済みの値は保持します。');
+    }));
+    on('budget','input', event => { active.plan.budget = event.target.value; change(); showBudget(); });
+    on('formula','input', event => { active.plan.formula = event.target.value; change(); showBudget(); });
+    for (const id of ['budget','capacity','favoriteCap']) $(id).maxLength = 5;
+    on('add','click', () => run(() => {
+        if (active.custom.length >= limits().capacity - catalog.length || active.next >= 2147483647) throw Error('追加技能の上限に達しました');
+        active.custom.unshift([active.next++,0,-1,'追加技能']);
+        $('category').value = '-1'; $('search').value = ''; $('favoriteOnly').checked = false;
+        change(); filterSkills();
+        const entry = $('skillRows').querySelector('input[aria-label="追加技能名"]');
+        entry?.focus(); entry?.select();
+    }));
+    on('new','click', () => { if (replaceAllowed()) { active = Character.fresh(); dirty = false; selectPage('sheet'); showDocument(); } });
+    on('duplicate','click', () => run(() => {
+        checkInputs();
+        active = Character.duplicate(active);
+        change(); showDocument();
+        notice('新しい探索者IDで複製しました。JSONを別ファイルに保存できます。');
+    }));
+    on('open','click', () => { if (replaceAllowed()) $('file').click(); });
+    on('file','change', async event => {
+        const file = event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        try {
+            if (file.size > 131072) throw Error('JSONが大きすぎます');
+            loadDocument(JSON.parse(await file.text()));
+        } catch (error) { notice(error.message, true); }
+    });
+    on('save','click', () => run(() => {
+        checkInputs();
+        const valid = Character.validate(active, catalog, { capacity: 128, favorites: 128 });
+        const blob = new Blob([JSON.stringify({ ...valid, plan: sanitizedPlan(active.plan,valid) }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const anchor = create('a'); anchor.href = url;
+        anchor.download = (active.profile[0].trim().replace(/[^\p{L}\p{N}_ -]+/gu,'_') || 'explorer') + '.json';
+        document.body.append(anchor); anchor.click(); anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url),1000);
+        dirty = false; notice('JSONをダウンロードしました');
+    }));
+    on('generate','click', () => run(() => generate(false)));
+    on('generateParts','click', () => run(() => generate(true)));
+    on('previousPart','click', () => { partIndex--; showPart(); });
+    on('nextPart','click', () => { partIndex++; showPart(); });
+    on('allParts','click', () => { $('code').value = generated.join('\n'); });
+    on('copy','click', async () => {
+        const input = $('code');
+        if (!input.value) return;
+        try { await navigator.clipboard.writeText(input.value); notice('転送コードをコピーしました'); }
+        catch { input.focus(); input.select(); notice('コードを選択しました。ブラウザーのコピー操作を使ってください。'); }
+    });
+    on('readCode','click', () => run(() => {
+        const entered = $('code').value.trim();
+        const code = entered.startsWith('TP1.') ? Character.joinParts(entered.split(/\r?\n/).filter(Boolean)) : entered;
+        const decoded = Character.decode(code,catalog,{ capacity: 128, favorites: 128 });
+        if (replaceAllowed()) loadDocument(decoded);
+    }));
+    window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+    showDocument();
+})();
+</script>
+</body>
+</html>
